@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>MeetMind — Demo Script</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#0a0a0f;color:#fff;overflow:hidden;height:100vh;width:100vw;cursor:none;}
+
+/* Custom cursor */
+.cursor{position:fixed;width:16px;height:16px;border-radius:50%;background:rgba(196,181,253,0.8);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s;mix-blend-mode:difference;}
+.cursor-ring{position:fixed;width:40px;height:40px;border-radius:50%;border:2px solid rgba(196,181,253,0.4);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.15s;}
+
+/* Progress */
+.progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#c4b5fd,#6ee7b7,#fdba74);z-index:500;transition:width 1s linear;}
+.time-display{position:fixed;top:12px;right:60px;font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.5);z-index:500;}
+.scene-label{position:fixed;top:12px;left:20px;font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,0.3);z-index:500;letter-spacing:1px;text-transform:uppercase;}
+
+/* Subtitle */
+.subtitle{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,0.88);color:#fff;font-size:17px;font-weight:400;
+  padding:12px 36px;border-radius:8px;text-align:center;max-width:75%;
+  z-index:400;opacity:0;transition:opacity 0.35s;backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,0.08);line-height:1.5;}
+.subtitle.show{opacity:1;}
+.subtitle strong{color:#c4b5fd;}
+
+/* Controls */
+.controls{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);
+  display:flex;gap:10px;z-index:500;align-items:center;}
+.btn{padding:9px 22px;border:none;border-radius:24px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;transition:all 0.2s;}
+.btn:hover{transform:translateY(-2px);}
+.btn-p{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.7);}
+.btn-n{background:linear-gradient(135deg,#c4b5fd,#a78bfa);color:#3b0764;}
+.btn-a{background:rgba(110,231,183,0.2);color:#6ee7b7;border:1px solid rgba(110,231,183,0.3);}
+.btn:disabled{opacity:0.25;cursor:not-allowed;transform:none;}
+.scene-dots{display:flex;gap:6px;align-items:center;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.2);transition:all 0.3s;cursor:pointer;}
+.dot.on{background:#c4b5fd;transform:scale(1.3);}
+
+/* Scenes */
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 0.7s;pointer-events:none;}
+.scene.active{opacity:1;pointer-events:all;}
+
+/* ── SCENE 1: Hook ── */
+#s1{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(ellipse at 25% 35%,rgba(124,58,237,0.35),transparent 55%),
+             radial-gradient(ellipse at 75% 65%,rgba(52,211,153,0.2),transparent 55%),#080c14;}
+.hook-question{font-family:'Playfair Display',serif;font-size:52px;font-weight:800;line-height:1.2;
+  max-width:800px;background:linear-gradient(135deg,#fff 40%,#c4b5fd);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  opacity:0;transform:translateY(20px);transition:all 0.8s;}
+.hook-question.show{opacity:1;transform:none;}
+.hook-sub{font-size:18px;color:rgba(255,255,255,0.5);margin-top:24px;font-weight:300;
+  opacity:0;transition:all 0.8s 0.4s;}
+.hook-sub.show{opacity:1;}
+.hook-gems{display:flex;gap:16px;margin-top:40px;opacity:0;transition:all 0.8s 0.8s;}
+.hook-gems.show{opacity:1;}
+.gem-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.08);border-radius:30px;padding:8px 18px;font-size:13px;color:rgba(255,255,255,0.7);}
+
+/* ── SCENE 2: Introduce ── */
+#s2{display:flex;align-items:center;justify-content:center;gap:80px;
+  background:#fdf8f6;overflow:hidden;}
+.s2-left{display:flex;flex-direction:column;gap:0;}
+.s2-greeting{font-size:16px;color:#9d89a8;font-weight:500;margin-bottom:8px;
+  opacity:0;transform:translateX(-20px);transition:all 0.6s;}
+.s2-greeting.show{opacity:1;transform:none;}
+.s2-name{font-family:'Playfair Display',serif;font-size:56px;font-weight:800;
+  color:#2d1f3d;line-height:1;margin-bottom:16px;
+  opacity:0;transform:translateX(-20px);transition:all 0.6s 0.2s;}
+.s2-name.show{opacity:1;transform:none;}
+.s2-desc{font-size:16px;color:#6b5577;max-width:380px;line-height:1.7;
+  opacity:0;transition:all 0.6s 0.4s;}
+.s2-desc.show{opacity:1;}
+.s2-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:380px;
+  opacity:0;transition:all 0.6s 0.6s;}
+.s2-chips.show{opacity:1;}
+.s2-chip{padding:5px 14px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;}
+.c1{background:#ede9fe;color:#6d28d9;} .c2{background:#d1fae5;color:#059669;}
+.c3{background:#fef3c7;color:#b45309;} .c4{background:#ffe4e6;color:#be123c;}
+.c5{background:#e0f2fe;color:#0369a1;}
+.s2-mockup{width:360px;background:white;border-radius:20px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(124,58,237,0.15);
+  opacity:0;transform:translateY(30px) scale(0.95);transition:all 0.8s 0.3s;}
+.s2-mockup.show{opacity:1;transform:none;}
+.mock-hdr{background:rgba(253,248,246,0.95);border-bottom:1px solid rgba(196,181,253,0.3);
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+.mock-logo{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:#2d1f3d;display:flex;align-items:center;gap:6px;}
+.mock-gem{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);display:flex;align-items:center;justify-content:center;font-size:10px;}
+.mock-gem em{color:#7c3aed;font-style:normal;}
+.mock-status{font-family:'DM Mono',monospace;font-size:9px;background:#ede9fe;color:#7c3aed;padding:3px 10px;border-radius:20px;}
+.mock-body{padding:20px 16px;}
+.mock-empty{text-align:center;padding:20px 0;}
+.mock-orb{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#ede9fe,#d1fae5);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:28px;animation:breathe 3s ease-in-out infinite;}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.mock-start{background:linear-gradient(135deg,#6ee7b7,#34d399);color:#065f46;border:none;
+  border-radius:24px;padding:10px 28px;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;
+  cursor:pointer;box-shadow:0 4px 16px rgba(110,231,183,0.4);margin-top:12px;}
+
+/* ── SCENE 3: Live Recording ── */
+#s3{background:#fdf8f6;display:flex;flex-direction:column;}
+.s3-hdr{background:rgba(253,248,246,0.95);border-bottom:1px solid rgba(196,181,253,0.25);
+  padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.s3-logo{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#2d1f3d;display:flex;align-items:center;gap:8px;}
+.s3-gem{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);display:flex;align-items:center;justify-content:center;font-size:12px;}
+.s3-gem em{color:#7c3aed;font-style:normal;}
+.rec-pill{display:flex;align-items:center;gap:6px;background:#d1fae5;border:1px solid rgba(110,231,183,0.4);border-radius:20px;padding:4px 12px;font-family:'DM Mono',monospace;font-size:10px;color:#059669;}
+.rec-dot{width:6px;height:6px;border-radius:50%;background:#059669;animation:rp 1.4s ease-in-out infinite;}
+@keyframes rp{0%,100%{opacity:1}50%{opacity:0.3}}
+.s3-body{display:grid;grid-template-columns:1fr 320px;flex:1;overflow:hidden;}
+.s3-transcript{padding:16px 20px;overflow:hidden;border-right:1px solid rgba(196,181,253,0.2);}
+.s3-panel-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9d89a8;margin-bottom:12px;}
+.utt{display:flex;gap:8px;margin-bottom:8px;opacity:0;transform:translateX(-12px);transition:all 0.5s;}
+.utt.show{opacity:1;transform:none;}
+.spk{font-family:'DM Mono',monospace;font-size:8px;padding:3px 7px;border-radius:12px;flex-shrink:0;margin-top:2px;white-space:nowrap;}
+.spk0{background:#ede9fe;color:#6d28d9;border:1px solid rgba(196,181,253,0.5);}
+.spk1{background:#d1fae5;color:#059669;border:1px solid rgba(110,231,183,0.5);}
+.utt-txt{font-size:13px;color:#2d1f3d;line-height:1.55;}
+.utt-time{font-family:'DM Mono',monospace;font-size:9px;color:#9d89a8;margin-top:2px;}
+.s3-right{padding:14px;background:rgba(255,255,255,0.6);}
+.s3-tabs{display:flex;gap:0;border-bottom:1px solid rgba(196,181,253,0.2);margin-bottom:12px;}
+.s3-tab{padding:8px 12px;font-size:11px;font-weight:600;color:#9d89a8;border-bottom:2px solid transparent;}
+.s3-tab.on{color:#7c3aed;border-bottom-color:#7c3aed;}
+.ac{background:#fff;border:1px solid rgba(196,181,253,0.25);border-radius:10px;
+  padding:10px 12px;margin-bottom:8px;position:relative;overflow:hidden;
+  opacity:0;transform:translateY(8px);transition:all 0.5s;}
+.ac.show{opacity:1;transform:none;}
+.ac::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#c4b5fd,#6ee7b7,#fdba74);}
+.ac-task{font-size:11px;font-weight:500;color:#2d1f3d;margin-bottom:6px;line-height:1.4;}
+.ac-chips{display:flex;gap:4px;flex-wrap:wrap;}
+.chip{font-family:'DM Mono',monospace;font-size:8px;padding:2px 7px;border-radius:12px;}
+.ch0{background:#e0f2fe;color:#0284c7;} .ch1{background:#fefce8;color:#ca8a04;}
+.ch2{background:#ffe4e6;color:#e11d48;} .ch3{background:#ffedd5;color:#ea580c;}
+.ch4{background:#d1fae5;color:#059669;}
+
+/* ── SCENE 4: Summary + Insights ── */
+#s4{background:#fdf8f6;display:flex;flex-direction:column;}
+.s4-hdr{background:rgba(253,248,246,0.95);border-bottom:1px solid rgba(196,181,253,0.25);
+  padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.s4-body{display:grid;grid-template-columns:1fr 340px;flex:1;overflow:hidden;}
+.s4-left{padding:18px 20px;overflow:hidden;}
+.summary-card{background:#fff;border:1px solid rgba(196,181,253,0.25);border-radius:14px;
+  padding:16px;margin-bottom:12px;opacity:0;transform:translateY(10px);transition:all 0.6s;}
+.summary-card.show{opacity:1;transform:none;}
+.sum-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#9d89a8;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.sum-label::after{content:'';flex:1;height:1px;background:rgba(196,181,253,0.2);}
+.sum-text{font-size:12px;color:#6b5577;line-height:1.8;}
+.decision-item{display:flex;gap:8px;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:12px;color:#2d1f3d;background:#d1fae5;border:1px solid rgba(110,231,183,0.3);opacity:0;transition:all 0.5s;}
+.decision-item.show{opacity:1;}
+.q-item{display:flex;gap:8px;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:12px;color:#2d1f3d;background:#fefce8;border:1px solid rgba(253,230,138,0.4);opacity:0;transition:all 0.5s;}
+.q-item.show{opacity:1;}
+.s4-right{padding:14px;background:rgba(255,255,255,0.6);border-left:1px solid rgba(196,181,253,0.2);}
+.topics-wrap{background:#ede9fe;border-radius:10px;padding:10px 12px;margin-bottom:12px;opacity:0;transition:all 0.6s 0.3s;}
+.topics-wrap.show{opacity:1;}
+.topics-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7c3aed;margin-bottom:8px;}
+.topics-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.topic-chip{background:#fff;color:#7c3aed;font-family:'DM Mono',monospace;font-size:9px;padding:3px 10px;border-radius:20px;border:1px solid rgba(196,181,253,0.3);}
+
+/* ── SCENE 5: PDF ── */
+#s5{display:flex;align-items:center;justify-content:center;gap:60px;
+  background:radial-gradient(ellipse at center,rgba(124,58,237,0.15),#080c14);}
+.pdf-side{text-align:left;max-width:300px;}
+.pdf-side-title{font-family:'Playfair Display',serif;font-size:40px;font-weight:700;color:#fff;line-height:1.2;margin-bottom:16px;
+  opacity:0;transform:translateX(-20px);transition:all 0.7s;}
+.pdf-side-title.show{opacity:1;transform:none;}
+.pdf-side-desc{font-size:14px;color:rgba(255,255,255,0.5);line-height:1.8;
+  opacity:0;transition:all 0.7s 0.3s;}
+.pdf-side-desc.show{opacity:1;}
+.pdf-features{margin-top:24px;display:flex;flex-direction:column;gap:10px;
+  opacity:0;transition:all 0.7s 0.5s;}
+.pdf-features.show{opacity:1;}
+.pdf-feat{display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.7);}
+.pdf-feat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pdf-mock{background:#fff;border-radius:16px;width:340px;padding:24px;
+  box-shadow:0 40px 80px rgba(0,0,0,0.5);
+  opacity:0;transform:scale(0.9) translateY(20px);transition:all 0.8s 0.2s;}
+.pdf-mock.show{opacity:1;transform:none;}
+.pm-hdr{display:flex;align-items:center;gap:8px;padding-bottom:12px;border-bottom:3px solid #7c3aed;margin-bottom:14px;}
+.pm-gem{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);display:flex;align-items:center;justify-content:center;font-size:13px;}
+.pm-brand{font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:#7c3aed;}
+.pm-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:#2d1f3d;margin-bottom:10px;}
+.pm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;}
+.pm-stat{background:#ede9fe;border-radius:6px;padding:6px;text-align:center;}
+.pm-sv{font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:#7c3aed;}
+.pm-sl{font-size:8px;color:#6b5577;}
+.pm-sec{font-size:9px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.pm-sum{font-size:10px;color:#6b5577;line-height:1.7;background:#d1fae5;border-radius:6px;padding:8px;margin-bottom:10px;border-left:2px solid #059669;}
+.pm-ai{font-size:9px;color:#2d1f3d;line-height:2;}
+.pm-dl{background:linear-gradient(135deg,#c4b5fd,#a78bfa);color:#4c1d95;border:none;
+  border-radius:20px;padding:8px 18px;font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;
+  cursor:pointer;width:100%;margin-top:10px;}
+
+/* ── SCENE 6: History ── */
+#s6{background:#fdf8f6;display:flex;flex-direction:column;}
+.s6-hdr{background:rgba(253,248,246,0.95);border-bottom:1px solid rgba(196,181,253,0.25);
+  padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.s6-body{padding:24px 32px;overflow:hidden;flex:1;}
+.s6-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#2d1f3d;margin-bottom:6px;}
+.s6-sub{font-size:13px;color:#9d89a8;margin-bottom:20px;}
+.s6-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;max-width:600px;}
+.s6-stat{background:#fff;border:1px solid rgba(196,181,253,0.25);border-radius:14px;padding:16px;
+  opacity:0;transform:translateY(10px);transition:all 0.5s;}
+.s6-stat.show{opacity:1;transform:none;}
+.s6-sv{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;margin-bottom:4px;}
+.s6-sl{font-size:11px;color:#9d89a8;}
+.search-bar{background:#fff;border:1px solid rgba(196,181,253,0.35);border-radius:30px;
+  padding:10px 20px;font-size:13px;color:#2d1f3d;width:100%;max-width:500px;
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  opacity:0;transition:all 0.5s 0.4s;}
+.search-bar.show{opacity:1;}
+.meeting-row{background:#fff;border:1px solid rgba(196,181,253,0.25);border-radius:14px;
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;max-width:700px;
+  opacity:0;transform:translateX(-10px);transition:all 0.5s;}
+.meeting-row.show{opacity:1;transform:none;}
+.mr-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:600;color:#2d1f3d;margin-bottom:3px;}
+.mr-meta{font-family:'DM Mono',monospace;font-size:10px;color:#9d89a8;}
+.mr-right{display:flex;gap:8px;align-items:center;}
+.mr-badge{font-family:'DM Mono',monospace;font-size:9px;padding:3px 10px;border-radius:20px;background:#d1fae5;color:#059669;border:1px solid rgba(110,231,183,0.3);}
+.mr-dl{font-size:11px;background:#ede9fe;color:#7c3aed;padding:4px 12px;border-radius:20px;border:1px solid rgba(196,181,253,0.3);}
+
+/* ── SCENE 7: Tech Stack ── */
+#s7{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 20% 30%,rgba(124,58,237,0.3),transparent 50%),
+             radial-gradient(ellipse at 80% 70%,rgba(52,211,153,0.2),transparent 50%),#080c14;
+  text-align:center;}
+.s7-title{font-family:'Playfair Display',serif;font-size:48px;font-weight:800;color:#fff;
+  margin-bottom:10px;opacity:0;transform:translateY(20px);transition:all 0.7s;}
+.s7-title.show{opacity:1;transform:none;}
+.s7-sub{font-size:16px;color:rgba(255,255,255,0.5);margin-bottom:40px;
+  opacity:0;transition:all 0.7s 0.2s;}
+.s7-sub.show{opacity:1;}
+.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:800px;margin-bottom:40px;}
+.tech-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px;padding:20px;text-align:center;
+  opacity:0;transform:translateY(16px);transition:all 0.5s;}
+.tech-card.show{opacity:1;transform:none;}
+.tech-icon{font-size:30px;margin-bottom:8px;}
+.tech-name{font-size:13px;font-weight:600;color:#fff;margin-bottom:4px;}
+.tech-desc{font-size:10px;color:rgba(255,255,255,0.4);}
+
+/* ── SCENE 8: CTA ── */
+#s8{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 30% 40%,rgba(124,58,237,0.4),transparent 60%),
+             radial-gradient(ellipse at 70% 60%,rgba(52,211,153,0.2),transparent 60%),#080c14;
+  text-align:center;}
+.cta-main{font-family:'Playfair Display',serif;font-size:64px;font-weight:800;
+  background:linear-gradient(135deg,#fff 30%,#c4b5fd);-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;line-height:1.1;margin-bottom:20px;
+  opacity:0;transform:translateY(20px);transition:all 0.8s;}
+.cta-main.show{opacity:1;transform:none;}
+.cta-sub{font-size:18px;color:rgba(255,255,255,0.55);margin-bottom:36px;
+  opacity:0;transition:all 0.8s 0.3s;}
+.cta-sub.show{opacity:1;}
+.cta-github{font-family:'DM Mono',monospace;font-size:15px;color:#c4b5fd;
+  background:rgba(196,181,253,0.1);border:1px solid rgba(196,181,253,0.3);
+  padding:14px 32px;border-radius:30px;display:inline-block;margin-bottom:8px;
+  opacity:0;transition:all 0.8s 0.5s;}
+.cta-github.show{opacity:1;}
+.cta-hint{font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:36px;
+  opacity:0;transition:all 0.8s 0.6s;}
+.cta-hint.show{opacity:1;}
+.star-row{display:flex;align-items:center;gap:12px;justify-content:center;
+  opacity:0;transition:all 0.8s 0.8s;}
+.star-row.show{opacity:1;}
+.star-btn{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#78350f;border:none;
+  border-radius:30px;padding:12px 28px;font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+<div class="progress-bar" id="progress-bar" style="width:0%"></div>
+<div class="time-display" id="time-display">0:00</div>
+<div class="scene-label" id="scene-label">Hook</div>
+<div class="subtitle" id="subtitle"></div>
+
+<!-- SCENE 1: Hook -->
+<div class="scene active" id="s1">
+  <div class="hook-question" id="hq">What if your meetings could automatically generate summaries, action items, and decisions — in real-time?</div>
+  <div class="hook-sub" id="hs">No notes. No effort. Just intelligence.</div>
+  <div class="hook-gems" id="hg">
+    <div class="gem-item">✨ Auto Transcription</div>
+    <div class="gem-item">👥 Speaker ID</div>
+    <div class="gem-item">🤖 AI Insights</div>
+    <div class="gem-item">📄 PDF Reports</div>
+  </div>
+</div>
+
+<!-- SCENE 2: Introduce -->
+<div class="scene" id="s2">
+  <div class="s2-left">
+    <div class="s2-greeting" id="sg">Hi, I'm</div>
+    <div class="s2-name" id="sn">Alok Mishra</div>
+    <div class="s2-desc" id="sd">I built <strong style="color:#7c3aed">MeetMind</strong> — a real-time meeting intelligence system that listens, transcribes, identifies speakers, and extracts insights automatically using AI.</div>
+    <div class="s2-chips" id="sc">
+      <span class="s2-chip c1">BTech CSE</span>
+      <span class="s2-chip c2">AI/ML</span>
+      <span class="s2-chip c3">Full Stack</span>
+      <span class="s2-chip c4">Open Source</span>
+      <span class="s2-chip c5">2025</span>
+    </div>
+  </div>
+  <div class="s2-mockup" id="sm">
+    <div class="mock-hdr">
+      <div class="mock-logo"><div class="mock-gem">🧠</div>Meet<em style="color:#7c3aed;font-style:normal">Mind</em></div>
+      <div class="mock-status">● Ready</div>
+    </div>
+    <div class="mock-body">
+      <div class="mock-empty">
+        <div class="mock-orb">🎙️</div>
+        <div style="font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:#2d1f3d;margin-bottom:6px;">Ready to listen</div>
+        <div style="font-size:12px;color:#9d89a8;">Press Start to begin your meeting</div>
+        <br/>
+        <button class="mock-start">▶ Start Meeting</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCENE 3: Live Recording -->
+<div class="scene" id="s3">
+  <div class="s3-hdr">
+    <div class="s3-logo"><div class="s3-gem">🧠</div>Meet<em style="color:#7c3aed;font-style:normal">Mind</em></div>
+    <div class="rec-pill"><div class="rec-dot"></div>Recording · 00:23</div>
+    <div style="font-size:10px;color:#9d89a8;font-family:'DM Mono',monospace;">2 speakers · 47 words</div>
+  </div>
+  <div class="s3-body">
+    <div class="s3-transcript">
+      <div class="s3-panel-title">Live Transcript</div>
+      <div class="utt" id="u1"><div class="spk spk0">S0</div><div><div class="utt-txt">Let's start a meeting. Today we'll discuss project deadlines and assign tasks.</div><div class="utt-time">00:02</div></div></div>
+      <div class="utt" id="u2"><div class="spk spk0">S0</div><div><div class="utt-txt">Ravi will handle the backend API integration.</div><div class="utt-time">00:09</div></div></div>
+      <div class="utt" id="u3"><div class="spk spk1">S1</div><div><div class="utt-txt">Sure, I can get that done. I'll also set up the authentication module.</div><div class="utt-time">00:14</div></div></div>
+      <div class="utt" id="u4"><div class="spk spk0">S0</div><div><div class="utt-txt">Priya will work on the frontend. The deadline for everything is this Friday.</div><div class="utt-time">00:20</div></div></div>
+      <div class="utt" id="u5"><div class="spk spk1">S1</div><div><div class="utt-txt">Agreed. We should also decide on the tech stack before Wednesday.</div><div class="utt-time">00:27</div></div></div>
+    </div>
+    <div class="s3-right">
+      <div class="s3-tabs"><div class="s3-tab on">✅ Actions</div><div class="s3-tab">🔨 Decisions</div><div class="s3-tab">📋 Summary</div></div>
+      <div class="ac" id="ac1"><div class="ac-task">Handle backend API integration and authentication module</div><div class="ac-chips"><span class="chip ch0">👤 Ravi</span><span class="chip ch1">📅 Friday</span><span class="chip ch2">🔴 high</span></div></div>
+      <div class="ac" id="ac2"><div class="ac-task">Complete frontend design and implementation</div><div class="ac-chips"><span class="chip ch0">👤 Priya</span><span class="chip ch1">📅 Friday</span><span class="chip ch3">🟡 medium</span></div></div>
+      <div class="ac" id="ac3"><div class="ac-task">Finalise tech stack decision</div><div class="ac-chips"><span class="chip ch0">👤 Team</span><span class="chip ch1">📅 Wednesday</span><span class="chip ch3">🟡 medium</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCENE 4: Summary + Insights -->
+<div class="scene" id="s4">
+  <div class="s4-hdr">
+    <div class="s3-logo"><div class="s3-gem">🧠</div>Meet<em style="color:#7c3aed;font-style:normal">Mind</em></div>
+    <div style="font-size:10px;color:#9d89a8;font-family:'DM Mono',monospace;background:#d1fae5;padding:4px 12px;border-radius:20px;">✓ Meeting ended · Generating summary…</div>
+  </div>
+  <div class="s4-body">
+    <div class="s4-left">
+      <div class="summary-card" id="sc1">
+        <div class="sum-label">📋 Meeting Summary</div>
+        <div class="sum-text">The team discussed Q3 project deadlines and task assignments. Ravi was assigned backend API integration and authentication, while Priya will handle frontend development — both due Friday. A tech stack decision needs to be made by Wednesday. The team is aligned on priorities with clear ownership established for each task.</div>
+      </div>
+      <div class="decision-item" id="di1"><span>✅</span> Friday deadline set for backend and frontend delivery</div>
+      <div class="decision-item" id="di2"><span>✅</span> Tech stack to be finalised by Wednesday</div>
+      <div class="q-item" id="qi1"><span>❓</span> Which frontend framework should be used?</div>
+    </div>
+    <div class="s4-right">
+      <div class="topics-wrap" id="tw">
+        <div class="topics-label">🏷 Key Topics</div>
+        <div class="topics-chips">
+          <span class="topic-chip">Project deadlines</span>
+          <span class="topic-chip">Task assignment</span>
+          <span class="topic-chip">Backend API</span>
+          <span class="topic-chip">Frontend dev</span>
+          <span class="topic-chip">Tech stack</span>
+        </div>
+      </div>
+      <div class="ac show" style="opacity:1;transform:none;"><div class="ac-task">Handle backend API integration</div><div class="ac-chips"><span class="chip ch0">👤 Ravi</span><span class="chip ch1">📅 Friday</span><span class="chip ch2">🔴 high</span></div></div>
+      <div class="ac show" style="opacity:1;transform:none;"><div class="ac-task">Complete frontend implementation</div><div class="ac-chips"><span class="chip ch0">👤 Priya</span><span class="chip ch1">📅 Friday</span><span class="chip ch3">🟡 medium</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCENE 5: PDF Report -->
+<div class="scene" id="s5">
+  <div class="pdf-side">
+    <div class="pdf-side-title" id="pt">One click.<br/>Complete report.</div>
+    <div class="pdf-side-desc" id="pd">MeetMind generates a beautifully formatted PDF report the moment your meeting ends. Ready to share with your entire team.</div>
+    <div class="pdf-features" id="pf">
+      <div class="pdf-feat"><div class="pdf-feat-dot" style="background:#c4b5fd"></div>Full meeting summary</div>
+      <div class="pdf-feat"><div class="pdf-feat-dot" style="background:#6ee7b7"></div>Action items with priorities</div>
+      <div class="pdf-feat"><div class="pdf-feat-dot" style="background:#fbbf24"></div>Decisions and open questions</div>
+      <div class="pdf-feat"><div class="pdf-feat-dot" style="background:#f9a8d4"></div>Complete transcript</div>
+    </div>
+  </div>
+  <div class="pdf-mock" id="pm">
+    <div class="pm-hdr"><div class="pm-gem">🧠</div><div class="pm-brand">MeetMind</div></div>
+    <div class="pm-title">Project Deadline Discussion</div>
+    <div class="pm-stats">
+      <div class="pm-stat"><div class="pm-sv">20 Mar</div><div class="pm-sl">Date</div></div>
+      <div class="pm-stat"><div class="pm-sv">8m</div><div class="pm-sl">Duration</div></div>
+      <div class="pm-stat"><div class="pm-sv">156</div><div class="pm-sl">Words</div></div>
+      <div class="pm-stat"><div class="pm-sv">2</div><div class="pm-sl">Speakers</div></div>
+    </div>
+    <div class="pm-sec">Meeting Summary</div>
+    <div class="pm-sum">The team discussed Q3 deadlines and assigned tasks. Ravi owns backend API, Priya owns frontend. Both due Friday. Tech stack decision needed by Wednesday.</div>
+    <div class="pm-sec">Action Items</div>
+    <div class="pm-ai">
+      <div>1. Backend API integration · <strong>Ravi</strong> · Friday 🔴</div>
+      <div>2. Frontend implementation · <strong>Priya</strong> · Friday 🟡</div>
+      <div>3. Finalise tech stack · <strong>Team</strong> · Wednesday 🟡</div>
+    </div>
+    <button class="pm-dl">⬇ Download PDF Report</button>
+  </div>
+</div>
+
+<!-- SCENE 6: History -->
+<div class="scene" id="s6">
+  <div class="s6-hdr">
+    <div class="s3-logo"><div class="s3-gem">🧠</div>Meet<em style="color:#7c3aed;font-style:normal">Mind</em></div>
+    <div style="font-size:12px;color:#7c3aed;background:#ede9fe;padding:5px 14px;border-radius:20px;font-weight:600;">📂 Meeting History</div>
+  </div>
+  <div class="s6-body">
+    <div class="s6-title">Meeting History</div>
+    <div class="s6-sub">All your recorded sessions, transcripts, and summaries in one place.</div>
+    <div class="s6-stats">
+      <div class="s6-stat" id="ss1"><div class="s6-sv" style="color:#7c3aed">12</div><div class="s6-sl">Meetings recorded</div></div>
+      <div class="s6-stat" id="ss2"><div class="s6-sv" style="color:#059669">2,847</div><div class="s6-sl">Words transcribed</div></div>
+      <div class="s6-stat" id="ss3"><div class="s6-sv" style="color:#ea580c">38</div><div class="s6-sl">Action items captured</div></div>
+    </div>
+    <div class="search-bar" id="sb"><span>🔍</span><span style="color:#9d89a8">Search transcripts, summaries, action items…</span></div>
+    <div class="meeting-row" id="mr1"><div><div class="mr-title">Project Deadline Discussion</div><div class="mr-meta">20 Mar 2026 · 8m · 156 words</div></div><div class="mr-right"><span class="mr-badge">✓ completed</span><span class="mr-dl">⬇ PDF</span></div></div>
+    <div class="meeting-row" id="mr2"><div><div class="mr-title">Q3 Product Roadmap</div><div class="mr-meta">19 Mar 2026 · 23m · 891 words</div></div><div class="mr-right"><span class="mr-badge">✓ completed</span><span class="mr-dl">⬇ PDF</span></div></div>
+    <div class="meeting-row" id="mr3"><div><div class="mr-title">Weekly Team Standup</div><div class="mr-meta">18 Mar 2026 · 12m · 423 words</div></div><div class="mr-right"><span class="mr-badge">✓ completed</span><span class="mr-dl">⬇ PDF</span></div></div>
+  </div>
+</div>
+
+<!-- SCENE 7: Tech Stack -->
+<div class="scene" id="s7">
+  <div class="s7-title" id="tt">Built with production-grade AI</div>
+  <div class="s7-sub" id="ts">Whisper · pyannote · Groq LLaMA 3.3 · FastAPI · WebSockets · SQLite</div>
+  <div class="tech-grid">
+    <div class="tech-card" id="tc1"><div class="tech-icon">🎙️</div><div class="tech-name">faster-whisper</div><div class="tech-desc">Real-time speech-to-text</div></div>
+    <div class="tech-card" id="tc2"><div class="tech-icon">👥</div><div class="tech-name">pyannote.audio</div><div class="tech-desc">Speaker diarization</div></div>
+    <div class="tech-card" id="tc3"><div class="tech-icon">🤖</div><div class="tech-name">Groq LLaMA 3.3</div><div class="tech-desc">Ultra-fast intelligence</div></div>
+    <div class="tech-card" id="tc4"><div class="tech-icon">⚡</div><div class="tech-name">FastAPI + WS</div><div class="tech-desc">Real-time streaming</div></div>
+    <div class="tech-card" id="tc5"><div class="tech-icon">🗄️</div><div class="tech-name">SQLite</div><div class="tech-desc">Meeting persistence</div></div>
+    <div class="tech-card" id="tc6"><div class="tech-icon">📄</div><div class="tech-name">ReportLab</div><div class="tech-desc">PDF generation</div></div>
+    <div class="tech-card" id="tc7"><div class="tech-icon">🐍</div><div class="tech-name">Python 3.12</div><div class="tech-desc">Core runtime</div></div>
+    <div class="tech-card" id="tc8"><div class="tech-icon">🌐</div><div class="tech-name">Vanilla JS</div><div class="tech-desc">Zero-dependency UI</div></div>
+  </div>
+</div>
+
+<!-- SCENE 8: CTA -->
+<div class="scene" id="s8">
+  <div class="cta-main" id="cm">Never forget<br/>a meeting again.</div>
+  <div class="cta-sub" id="cs">Open source · Free · 5 minute setup</div>
+  <div class="cta-github" id="cg">github.com/Al0kMishra/meetmind</div>
+  <div class="cta-hint" id="ch">⭐ Star the repo · Link in description</div>
+  <div class="star-row" id="sr">
+    <button class="star-btn">⭐ Star on GitHub</button>
+    <div style="font-size:13px;color:rgba(255,255,255,0.4)">Built by Alok Mishra · BTech CSE 2025</div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn btn-p" id="prev-btn" onclick="prev()" disabled>← Prev</button>
+  <div class="scene-dots" id="dots"></div>
+  <button class="btn btn-n" id="next-btn" onclick="next()">Next →</button>
+</div>
+
+<script>
+// Cursor
+document.addEventListener('mousemove',function(e){
+  document.getElementById('cursor').style.left=e.clientX+'px';
+  document.getElementById('cursor').style.top=e.clientY+'px';
+  document.getElementById('cursor-ring').style.left=e.clientX+'px';
+  document.getElementById('cursor-ring').style.top=e.clientY+'px';
+});
+
+var current=0;
+var TOTAL=8;
+
+var SCENES=[
+  {label:'0:00 — Hook',        duration:7},
+  {label:'0:07 — Introduce',   duration:8},
+  {label:'0:15 — Recording',   duration:13},
+  {label:'0:28 — Insights',    duration:12},
+  {label:'0:40 — PDF Report',  duration:10},
+  {label:'0:50 — History',     duration:10},
+  {label:'1:00 — Tech Stack',  duration:10},
+  {label:'1:10 — CTA',         duration:15},
+];
+
+var SUBTITLES=[
+  [{t:300,d:6000,text:'"What if your meetings could automatically generate summaries, action items, and decisions — in real-time?"'}],
+  [
+    {t:300, d:4000,text:'Hi, I\'m <strong>Alok</strong>, and I built MeetMind — a real-time meeting intelligence system using AI.'},
+    {t:4500,d:4000,text:'It transcribes your meetings live, identifies speakers, and extracts insights — completely automatically.'},
+  ],
+  [
+    {t:300, d:3500,text:'Let\'s start a meeting. Today we\'ll discuss project deadlines and assign tasks.'},
+    {t:4200,d:4000,text:'MeetMind listens in real-time — every word transcribed within 3 seconds.'},
+    {t:8500,d:4000,text:'"Ravi will handle backend API. Priya will work on frontend. Deadline is Friday."'},
+  ],
+  [
+    {t:300, d:4000,text:'Once the meeting ends, AI automatically generates structured insights.'},
+    {t:4500,d:4000,text:'A detailed summary, all decisions made, and open questions — ready instantly.'},
+    {t:9000,d:3500,text:'Key topics are extracted automatically, so you know what the meeting was about at a glance.'},
+  ],
+  [
+    {t:300, d:4000,text:'It extracts key topics, assigns priority to action items, and lets you export reports as PDF.'},
+    {t:4800,d:4000,text:'One click — a beautifully formatted PDF report, ready to share with your entire team.'},
+  ],
+  [
+    {t:300, d:4000,text:'All meetings are stored and searchable for future reference.'},
+    {t:4800,d:4000,text:'Search across all past transcripts, summaries, and action items instantly.'},
+  ],
+  [
+    {t:300, d:4000,text:'This system is built using Whisper, FastAPI, WebSockets, and Groq LLM.'},
+    {t:4800,d:4000,text:'A complete production-grade AI stack — built by a BTech CSE student.'},
+  ],
+  [
+    {t:300, d:4000,text:'Check it out on GitHub — link in the description.'},
+    {t:4800,d:5000,text:'Star the repo if you found it useful — and never forget a meeting again!'},
+  ],
+];
+
+var ANIMATIONS=[
+  function(){
+    setTimeout(function(){document.getElementById('hq').classList.add('show');},200);
+    setTimeout(function(){document.getElementById('hs').classList.add('show');},800);
+    setTimeout(function(){document.getElementById('hg').classList.add('show');},1400);
+  },
+  function(){
+    setTimeout(function(){document.getElementById('sg').classList.add('show');},200);
+    setTimeout(function(){document.getElementById('sn').classList.add('show');},400);
+    setTimeout(function(){document.getElementById('sd').classList.add('show');},700);
+    setTimeout(function(){document.getElementById('sc').classList.add('show');},1000);
+    setTimeout(function(){document.getElementById('sm').classList.add('show');},400);
+  },
+  function(){
+    var ids=['u1','u2','u3','u4','u5'];
+    ids.forEach(function(id,i){setTimeout(function(){document.getElementById(id).classList.add('show');},400+i*1400);});
+    setTimeout(function(){document.getElementById('ac1').classList.add('show');},2500);
+    setTimeout(function(){document.getElementById('ac2').classList.add('show');},3800);
+    setTimeout(function(){document.getElementById('ac3').classList.add('show');},5000);
+  },
+  function(){
+    setTimeout(function(){document.getElementById('sc1').classList.add('show');},300);
+    setTimeout(function(){document.getElementById('di1').classList.add('show');},1200);
+    setTimeout(function(){document.getElementById('di2').classList.add('show');},1800);
+    setTimeout(function(){document.getElementById('qi1').classList.add('show');},2400);
+    document.getElementById('tw').classList.add('show');
+  },
+  function(){
+    setTimeout(function(){document.getElementById('pt').classList.add('show');},200);
+    setTimeout(function(){document.getElementById('pd').classList.add('show');},500);
+    setTimeout(function(){document.getElementById('pf').classList.add('show');},800);
+    setTimeout(function(){document.getElementById('pm').classList.add('show');},400);
+  },
+  function(){
+    setTimeout(function(){document.getElementById('ss1').classList.add('show');},300);
+    setTimeout(function(){document.getElementById('ss2').classList.add('show');},500);
+    setTimeout(function(){document.getElementById('ss3').classList.add('show');},700);
+    setTimeout(function(){document.getElementById('sb').classList.add('show');},1000);
+    setTimeout(function(){document.getElementById('mr1').classList.add('show');},1400);
+    setTimeout(function(){document.getElementById('mr2').classList.add('show');},1900);
+    setTimeout(function(){document.getElementById('mr3').classList.add('show');},2400);
+  },
+  function(){
+    setTimeout(function(){document.getElementById('tt').classList.add('show');},200);
+    setTimeout(function(){document.getElementById('ts').classList.add('show');},500);
+    ['tc1','tc2','tc3','tc4','tc5','tc6','tc7','tc8'].forEach(function(id,i){
+      setTimeout(function(){document.getElementById(id).classList.add('show');},800+i*180);
+    });
+  },
+  function(){
+    setTimeout(function(){document.getElementById('cm').classList.add('show');},200);
+    setTimeout(function(){document.getElementById('cs').classList.add('show');},600);
+    setTimeout(function(){document.getElementById('cg').classList.add('show');},1000);
+    setTimeout(function(){document.getElementById('ch').classList.add('show');},1400);
+    setTimeout(function(){document.getElementById('sr').classList.add('show');},1800);
+  },
+];
+
+var subTimers=[];
+function clearSubs(){
+  subTimers.forEach(function(t){clearTimeout(t);});
+  subTimers=[];
+  var el=document.getElementById('subtitle');
+  el.classList.remove('show');
+  el.innerHTML='';
+}
+function runSubs(idx){
+  clearSubs();
+  var el=document.getElementById('subtitle');
+  (SUBTITLES[idx]||[]).forEach(function(item){
+    var t1=setTimeout(function(){el.innerHTML=item.text;el.classList.add('show');},item.t);
+    var t2=setTimeout(function(){el.classList.remove('show');},item.t+item.d);
+    subTimers.push(t1,t2);
+  });
+}
+
+var timeInterval=null;
+var elapsedSeconds=0;
+function startClock(){
+  clearInterval(timeInterval);
+  var base=0;
+  for(var i=0;i<current;i++) base+=SCENES[i].duration;
+  elapsedSeconds=base;
+  timeInterval=setInterval(function(){
+    elapsedSeconds++;
+    var m=Math.floor(elapsedSeconds/60);
+    var s=elapsedSeconds%60;
+    document.getElementById('time-display').textContent=m+':'+(s<10?'0':'')+s;
+    document.getElementById('progress-bar').style.width=(elapsedSeconds/85*100)+'%';
+  },1000);
+}
+
+function buildDots(){
+  var el=document.getElementById('dots');
+  el.innerHTML='';
+  for(var i=0;i<TOTAL;i++){
+    var d=document.createElement('div');
+    d.className='dot'+(i===current?' on':'');
+    d.setAttribute('data-idx',i);
+    d.onclick=(function(idx){return function(){goTo(idx);};})(i);
+    el.appendChild(d);
+  }
+}
+
+function goTo(idx){
+  document.querySelectorAll('.scene').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('s'+(idx+1)).classList.add('active');
+  current=idx;
+  document.getElementById('prev-btn').disabled=(idx===0);
+  document.getElementById('next-btn').disabled=(idx===TOTAL-1);
+  document.getElementById('next-btn').textContent=idx===TOTAL-2?'Finish ✓':'Next →';
+  document.getElementById('scene-label').textContent=SCENES[idx].label;
+  buildDots();
+  if(ANIMATIONS[idx]) ANIMATIONS[idx]();
+  runSubs(idx);
+  startClock();
+}
+
+function next(){if(current<TOTAL-1){goTo(current+1);}}
+function prev(){if(current>0){goTo(current-1);}}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}
+  if(e.key==='ArrowLeft'){e.preventDefault();prev();}
+});
+
+buildDots();
+ANIMATIONS[0]();
+runSubs(0);
+startClock();
+</script>
+</body>
+</html>
